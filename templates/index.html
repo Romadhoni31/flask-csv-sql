@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flask CSV & SQL Analyzer</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --border: #334155; --accent: #38bdf8; }
+    [data-theme="light"] { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569; --border: #cbd5e1; --accent: #0284c7; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    textarea { width: 100%; min-height: 96px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: ui-monospace, monospace; box-sizing: border-box; }
+    button, a.btn { background: var(--accent); color: #06121e; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 14px; }
+    button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    .flash { padding: 10px 12px; border-radius: 8px; background: #0c4a6e; color: #e0f2fe; }
+    .flash.error { background: #7f1d1d; color: #fee2e2; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card row">
+    <div>
+      <h2 style="margin:0;">Flask CSV &amp; SQL Analyzer</h2>
+      <div class="muted">{% if has_db %}Dataset: <strong>{{ csv_name }}</strong> ({{ row_count }} baris){% else %}Belum ada CSV dimuat{% endif %}</div>
+    </div>
+    <button class="ghost" type="button" onclick="toggleTheme()">Toggle Tema</button>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card">
+    <form method="post" enctype="multipart/form-data" class="row">
+      <input type="hidden" name="action" value="upload">
+      <input type="file" name="csv_file" accept=".csv" required>
+      <select name="delimiter">
+        <option value=",">Koma (,)</option>
+        <option value=";">Titik koma (;)</option>
+        <option value="\t">Tab</option>
+      </select>
+      <button type="submit">Upload CSV</button>
+    </form>
+  </div>
+
+  {% if has_db %}
+  <div class="card">
+    <div class="muted" style="margin-bottom:8px;">Kolom tabel <code>data</code>: {{ headers | join(', ') }}</div>
+    <form method="post">
+      <input type="hidden" name="action" value="query">
+      <textarea name="sql">{{ sql }}</textarea>
+      <div class="row" style="margin-top:10px;">
+        <button type="submit">Jalankan SQL</button>
+        <a class="btn" href="{{ url_for('export_csv') }}">Export CSV</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    {% if error_msg %}
+      <div class="flash error">{{ error_msg }}</div>
+    {% else %}
+      <div class="row" style="margin-bottom:10px;">
+        <span class="muted">Total hasil: {{ total_rows }} baris | Halaman {{ page }} / {{ total_pages }}</span>
+        <div class="row">
+          {% if page > 1 %}<a class="btn" href="{{ url_for('index', page=page-1) }}">Prev</a>{% endif %}
+          {% if page < total_pages %}<a class="btn" href="{{ url_for('index', page=page+1) }}">Next</a>{% endif %}
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for r in rows %}
+              <tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+<script>
+  function toggleTheme() {
+    const html = document.documentElement;
+    html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  }
+</script>
+</body>
+</html>
