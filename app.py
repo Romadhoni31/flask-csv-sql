@@ -238,20 +238,13 @@ def export_csv():
     if cols:
         writer.writerow(cols)
     writer.writerows(rows)
-    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".csv", dir=UPLOAD_DIR)
-    tmp.write(buf.getvalue().encode("utf-8-sig"))
-    tmp.close()
-
-    @after_this_request
-    def cleanup(response):
-        try:
-            if os.path.exists(tmp.name):
-                os.remove(tmp.name)
-        except OSError:
-            pass
-        return response
-
-    return send_file(tmp.name, mimetype="text/csv", as_attachment=True, download_name="query_result.csv")
+    data = buf.getvalue().encode("utf-8-sig")
+    return send_file(
+        io.BytesIO(data),
+        mimetype="text/csv",
+        as_attachment=True,
+        download_name="query_result.csv",
+    )
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=False)
